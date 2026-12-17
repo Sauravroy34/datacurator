@@ -6,7 +6,7 @@ SEED = 42
 random.seed(SEED)
 
 
-MODEL = "Qwen/Qwen3-32B"
+MODEL = "Qwen/Qwen3.8-27B"
 tokenizer = None          # set_tokenizer() fills this in
 
 
@@ -199,7 +199,7 @@ def summarise(ds):
 
 if __name__ == "__main__":
     # ---- the three knobs ----
-    TOKENIZER_NAME = "Qwen/Qwen3-32B"
+    TOKENIZER_NAME = "Qwen/Qwen3.8-27B"
     TOTAL_TOKENS   = 1_000_000
     MIX            = {"smiles": 0.8, "instruction": 0.1, "fineweb": 0.05, "chempile": 0.05}
     VALID_FRACTION = 0.01
