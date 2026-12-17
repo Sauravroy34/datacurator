@@ -7,8 +7,7 @@ random.seed(SEED)
 
 
 MODEL = "Qwen/Qwen3.8-27B"
-tokenizer = None          # set_tokenizer() fills this in
-
+tokenizer = None          
 
 def load_fineweb_edu(train_tokens, valid_tokens):
     budget = train_tokens + valid_tokens
@@ -20,7 +19,7 @@ def load_fineweb_edu(train_tokens, valid_tokens):
         name="CC-MAIN-2025-26",
         split="train",
         streaming=True,
-    )  # <- the random part
+    )  
 
     for row in fineweb:                              # <- stops at the budget
         ids = tokenizer.encode(row["text"], add_special_tokens=False)
@@ -56,7 +55,7 @@ def load_instruction_replay(train_tokens , valid_tokens):
     )
 
     for row in instruct:                              # <- stops at the budget
-        ids = tokenizer.apply_chat_template(row["messages"], tokenize=True)
+        ids = tokenizer.encode(row["messages"] , add_special_tokens=False)
         samples.append(ids)
         num_tokens += len(ids)
         if num_tokens >= budget:
@@ -216,3 +215,15 @@ if __name__ == "__main__":
     if PUSH_TO:
         ds.push_to_hub(PUSH_TO)
         print(f"\npushed to https://huggingface.co/datasets/{PUSH_TO}")
+
+
+
+
+
+
+
+
+
+
+
+
