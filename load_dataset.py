@@ -1,4 +1,4 @@
-from dataset import load_dataset
+from datasets import load_dataset
 from transformers import AutoTokenizer
 import random
 
@@ -6,8 +6,8 @@ SEED = 42
 random.seed(SEED)
 
 
-MODEL = "Qwen/Qwen3.8-27B"
-tokenizer = AutoTokenizer(MODEL,trust_remote_code=True)
+MODEL = "Qwen/Qwen3-32B"
+tokenizer = None          # set_tokenizer() fills this in
 
 
 def load_fineweb_edu(train_tokens, valid_tokens):
@@ -50,12 +50,13 @@ def load_instruction_replay(train_tokens , valid_tokens):
 
     instruct = load_dataset(
         "nvidia/Nemotron-Post-Training-Dataset-v2",
+        name = "SFT",
         split = "stem",
         streaming = True
     )
 
     for row in instruct:                              # <- stops at the budget
-        ids = tokenizer.encode(row["messages"], add_special_tokens=False)
+        ids = tokenizer.apply_chat_template(row["messages"], tokenize=True)
         samples.append(ids)
         num_tokens += len(ids)
         if num_tokens >= budget:
@@ -155,11 +156,10 @@ def build_mixture(total_tokens, mix, valid_fraction=0.01):
     train_rows, valid_rows = [], []
 
     for name, ratio in mix.items():
-        budget = int(total_tokens * ratio)
-        n_valid = int(total_tokens * valid_fraction)
-        n_train = budget - n_valid
-        print(f"\n=== {name}: {budget:,} tokens "
-              f"({n_train:,} train / {n_valid:,} valid) ===")
+        n_train = int(total_tokens * ratio)        # train gets the full share
+        n_valid = int(n_train * valid_fraction)    # valid is EXTRA, on top
+        print(f"\n=== {name}: {n_train:,} train + {n_valid:,} valid "
+              f"(extra) = {n_train + n_valid:,} ===")
 
         tr_ids, va_ids = LOADERS[name](n_train, n_valid)
 
@@ -199,7 +199,7 @@ def summarise(ds):
 
 if __name__ == "__main__":
     # ---- the three knobs ----
-    TOKENIZER_NAME = "Qwen/Qwen3.8-27B"
+    TOKENIZER_NAME = "Qwen/Qwen3-32B"
     TOTAL_TOKENS   = 1_000_000
     MIX            = {"smiles": 0.8, "instruction": 0.1, "fineweb": 0.05, "chempile": 0.05}
     VALID_FRACTION = 0.01
@@ -209,6 +209,9 @@ if __name__ == "__main__":
     train_rows, valid_rows = build_mixture(TOTAL_TOKENS, MIX, VALID_FRACTION)
     ds = to_dataset(train_rows, valid_rows)
     summarise(ds)
+
+    n_tr = sum(len(tokenizer.encode(t, add_special_tokens=False)) for t in ds["train"]["text"])
+    print(f"\ntrain {n_tr:,} tokens (asked {TOTAL_TOKENS:,})")
 
     if PUSH_TO:
         ds.push_to_hub(PUSH_TO)
