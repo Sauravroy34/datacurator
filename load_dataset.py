@@ -147,14 +147,7 @@ def set_tokenizer(name):
 
 
 def build_mixture(total_tokens, mix, valid_fraction=0.01):
-    """Run each loader with its share of the budget.
 
-    total_tokens   : tokens across the whole mixture
-    mix            : {"smiles": 0.8, "instruction": 0.1, ...}, must sum to 1
-    valid_fraction : share of each source's budget held out for valid
-
-    Returns (train_rows, valid_rows); each row is (text, source).
-    """
     assert abs(sum(mix.values()) - 1.0) < 1e-6, f"mix must sum to 1, got {sum(mix.values())}"
     for name in mix:
         assert name in LOADERS, f"unknown source {name!r}; have {sorted(LOADERS)}"
@@ -163,7 +156,7 @@ def build_mixture(total_tokens, mix, valid_fraction=0.01):
 
     for name, ratio in mix.items():
         budget = int(total_tokens * ratio)
-        n_valid = int(budget * valid_fraction)
+        n_valid = int(total_tokens * valid_fraction)
         n_train = budget - n_valid
         print(f"\n=== {name}: {budget:,} tokens "
               f"({n_train:,} train / {n_valid:,} valid) ===")
@@ -206,7 +199,7 @@ def summarise(ds):
 
 if __name__ == "__main__":
     # ---- the three knobs ----
-    TOKENIZER_NAME = "Qwen/Qwen3-32B"
+    TOKENIZER_NAME = "Qwen/Qwen3.8-27B"
     TOTAL_TOKENS   = 1_000_000
     MIX            = {"smiles": 0.8, "instruction": 0.1, "fineweb": 0.05, "chempile": 0.05}
     VALID_FRACTION = 0.01
