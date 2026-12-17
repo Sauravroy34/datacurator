@@ -1,12 +1,15 @@
 from datasets import load_dataset
 from transformers import AutoTokenizer
 import random
+import json
+
+
 
 SEED = 42
 random.seed(SEED)
 
 
-MODEL = "Qwen/Qwen3.8-27B"
+MODEL = "Qwen/Qwen3-32B"
 tokenizer = None          
 
 def load_fineweb_edu(train_tokens, valid_tokens):
@@ -53,10 +56,19 @@ def load_instruction_replay(train_tokens , valid_tokens):
         streaming = True
     )
 
-    for row in instruct:                              # <- stops at the budget
-        ids = tokenizer.encode(row["messages"] , add_special_tokens=False)
+    for row in instruct:
+        # store the whole messages list as JSON so you can json.loads() it
+        # later and hand it to tokenizer.apply_chat_template()
+        text = json.dumps(row["messages"])
+        ids = tokenizer.encode(text, add_special_tokens=False)
+
+        # budget on the CONTENT only, so JSON punctuation and role keys
+        # are not paid for out of the instruction share
+        content = "\n".join(m["content"] for m in row["messages"])
+        n_content = len(tokenizer.encode(content, add_special_tokens=False))
+
         samples.append(ids)
-        num_tokens += len(ids)
+        num_tokens += n_content
         if num_tokens >= budget:
             break
 
@@ -197,7 +209,7 @@ def summarise(ds):
 
 if __name__ == "__main__":
     # ---- the three knobs ----
-    TOKENIZER_NAME = "Qwen/Qwen3.8-27B"
+    TOKENIZER_NAME = "Qwen/Qwen3-32B"
     TOTAL_TOKENS   = 1_000_000
     MIX            = {"smiles": 0.8, "instruction": 0.1, "fineweb": 0.05, "chempile": 0.05}
     VALID_FRACTION = 0.01
@@ -214,15 +226,3 @@ if __name__ == "__main__":
     if PUSH_TO:
         ds.push_to_hub(PUSH_TO)
         print(f"\npushed to https://huggingface.co/datasets/{PUSH_TO}")
-
-
-
-
-
-
-
-
-
-
-
-
