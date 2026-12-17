@@ -49,7 +49,6 @@ def load_instruction_replay(train_tokens , valid_tokens):
 
     instruct = load_dataset(
         "nvidia/Nemotron-Post-Training-Dataset-v2",
-        name = "SFT",
         split = "stem",
         streaming = True
     )
